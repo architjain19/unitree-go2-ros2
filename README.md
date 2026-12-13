@@ -29,7 +29,7 @@
 - &check; Robots Configurations.
     - &check; Porting of robot description packages to ROS 2.
     - &check; Porting of robot URDF to ROS2 (add new ros2_control tag).
-    - &check; Porting of robot configurationf to ROS2.
+    - &check; Porting of robot configuration to ROS2.
     - &check; Porting of robot launch Files to ROS2.
 - &check; Upgrade go2 description model for ros2 humble
 - &check; Spawning go2 in gazebo environment.
@@ -44,6 +44,7 @@
 
 ### 1.0 Install ROS-based dependencies:
 ```bash
+sudo apt install ros-humble-gazebo-ros-pkgs
 sudo apt install ros-humble-gazebo-ros2-control
 sudo apt install ros-humble-xacro
 sudo apt install ros-humble-robot-localization
@@ -51,8 +52,16 @@ sudo apt install ros-humble-ros2-controllers
 sudo apt install ros-humble-ros2-control
 sudo apt install ros-humble-velodyne
 sudo apt install ros-humble-velodyne-gazebo-plugins
-sudo apt-get install ros-humble-velodyne-description
+sudo apt install ros-humble-velodyne-description
+sudo apt install ros-humble-teleop-twist-keyboard
 ```
+
+Optional, for the SLAM / navigation launch files:
+```bash
+sudo apt install ros-humble-navigation2 ros-humble-nav2-bringup ros-humble-slam-toolbox
+```
+
+> `rosdep install` in the next step resolves the same packages from the `package.xml` files, so you can skip the list above if you use rosdep.
 
 ### 1.1 Clone and install all dependencies:
     
@@ -61,7 +70,7 @@ sudo apt install -y python3-rosdep
 rosdep update
 
 cd <your_ws>/src
-git clone https://github.com/anujjain-dev/unitree-go2-ros2.git
+git clone -b humble https://github.com/architjain19/unitree-go2-ros2.git
 cd <your_ws>
 rosdep install --from-paths src --ignore-src -r -y
 ```
@@ -69,9 +78,12 @@ rosdep install --from-paths src --ignore-src -r -y
 ### 1.2 Build your workspace:
 ```bash
 cd <your_ws>
-colcon build
+colcon build --symlink-install
 . <your_ws>/install/setup.bash
 ```
+
+> On machines with limited RAM (8 GB or less), limit build parallelism to avoid swapping:
+> `MAKEFLAGS="-j2" colcon build --symlink-install --parallel-workers 2`
 ## 2. Quick Start
 
 You don't need a physical robot to run the following demos. Make sure you have ros2_control, gazebo ros, controller manager packages installed in your ros2 setup.
@@ -88,10 +100,25 @@ ros2 launch go2_config gazebo.launch.py rviz:=true
 ```
 ![Go2 Gazebo RViz Launch](.docs/gazebo_rviz_launch.png)
 
-### 2.3 Run the teleop node:
+To spawn the robot in a different world, pass the **absolute** path of the world file (`default.world`, `outdoor.world` and `playground.world` ship with `go2_config`):
+```bash
+ros2 launch go2_config gazebo.launch.py world:=$(ros2 pkg prefix go2_config)/share/go2_config/worlds/outdoor.world
+```
+> Larger worlds such as `outdoor.world` can take a while to load the first time, as Gazebo downloads their models.
+
+### 2.3 Run the teleop node (in a new terminal):
+
+CHAMP teleop (recommended, smoother gait; supports keyboard and joystick):
+```bash
+ros2 launch champ_teleop teleop.launch.py
+# joystick: ros2 launch champ_teleop teleop.launch.py use_joy:=true
+```
+
+Or the standard ROS 2 keyboard teleop:
 ```bash
 ros2 run teleop_twist_keyboard teleop_twist_keyboard
 ```
+Both publish on `/cmd_vel`, which the CHAMP controller listens to.
 https://github.com/user-attachments/assets/bcfeec70-12c5-49b8-b7a7-da4fa9b6dea5
 
 ### 2.4 Go2 Velodyne Config Gazebo demo: Run the Gazebo environment
@@ -100,63 +127,106 @@ ros2 launch go2_config gazebo_velodyne.launch.py
 ```
 ![Go2 Velodyne Gazebo Launch](.docs/gazebo_velodyne_launch.png)
 
-### 2.5 Go2 Veldyne Config Walking/PointCloud demo in RVIZ: Run the gazebo along with rviz
+### 2.5 Go2 Velodyne Config Walking/PointCloud demo in RVIZ: Run the gazebo along with rviz
 ```bash
 ros2 launch go2_config gazebo_velodyne.launch.py rviz:=true
 ```
 
-> Note: set point cloud topic to `/velodyne_points`
+> Note: in RViz, add a PointCloud2 display and set its topic to `/velodyne_points`.
 
 ![Go2 Velodyne Gazebo RViz Launch](.docs/gazebo_velodyne_rviz_launch.png)
 
-### 2.6 Go2 Hokoyu 2D LiDAR Config Gazbeo demo: Run the Gazebo environment
+### 2.6 Go2 Hokuyo 2D LiDAR Config Gazebo demo: Run the Gazebo environment
 
-> NOTE: To use Laser instead of 3D Velodyne LiDAR, comment `<xacro:include filename="$(find go2_description)/xacro/velodyne.xacro"/>` and uncomment `<xacro:include filename="$(find go2_description)/xacro/laser.xacro"/>` in `robot_VLP.xacro` file located inside `robots/description/go2_description/xacro/` folder.
+> NOTE: To use Laser instead of 3D Velodyne LiDAR, comment `<xacro:include filename="$(find go2_description)/xacro/velodyne.xacro"/>` and uncomment `<xacro:include filename="$(find go2_description)/xacro/laser.xacro"/>` in the `robot_VLP.xacro` file located in the `robots/descriptions/go2_description/xacro/` folder, then rebuild (not needed with `--symlink-install`). The scan is published on `/scan`.
 
 ```bash
 ros2 launch go2_config gazebo_velodyne.launch.py 
 ```
 
-To Run the gazebo along with rviz
+To run Gazebo along with RViz:
 ```bash
 ros2 launch go2_config gazebo_velodyne.launch.py rviz:=true
 ```
 
+### 2.7 Launch arguments
+
+Both `gazebo.launch.py` and `gazebo_velodyne.launch.py` accept:
+
+| Argument | Default | Description |
+|---|---|---|
+| `rviz` | `false` | Start RViz |
+| `gui` | `true` | Start the Gazebo client window. Set `gui:=false` (or `headless:=true`) to run the simulation without it, which saves a lot of CPU/GPU. |
+| `world` | `go2_config/worlds/default.world` | Absolute path to a Gazebo world file |
+| `world_init_x`, `world_init_y`, `world_init_z`, `world_init_heading` | `0.0`, `0.0`, `0.275`, `0.0` | Spawn pose |
+| `robot_name` | `go2` | Gazebo entity name |
+| `use_sim_time` | `true` | Use the Gazebo clock |
+
+### 2.8 Useful topics
+
+| Topic | Description |
+|---|---|
+| `/cmd_vel` | Velocity command input to the CHAMP controller |
+| `/joint_states` | Joint positions/velocities |
+| `/imu/data` | IMU (100 Hz) |
+| `/odom/ground_truth` | Ground-truth pose from Gazebo |
+| `/velodyne_points` | 3D point cloud (Velodyne config) |
+| `/scan` | 2D laser scan (Hokuyo config) |
+
 ## 3. Tuning gait parameters
 
-The gait configuration for your robot can be found in <my_robot_config>/gait/gait.yaml.
+The gait configuration for the Go2 is in [`robots/configs/go2_config/config/gait/gait.yaml`](robots/configs/go2_config/config/gait/gait.yaml).
 
 ![CHAMP Setup Assistant](https://raw.githubusercontent.com/chvmp/champ_setup_assistant/master/docs/images/gait_parameters.png)
 
-- **Knee Orientation** - How the knees should be bent. You can can configure the robot to follow the following orientation .>> .>< .<< .<> where dot is the front side of the robot.
+- **Knee Orientation** `knee_orientation` - How the knees should be bent. You can configure the robot to follow the following orientation .>> .>< .<< .<> where dot is the front side of the robot.
 
-- **Max Linear Velocity X** (meters/second) - Robot's maximum forward/reverse speed.
+- **Max Linear Velocity X** `max_linear_velocity_x` (meters/second) - Robot's maximum forward/reverse speed.
 
-- **Max Linear Velocity Y** (meteres/second) - Robot's maximum speed when moving sideways.
+- **Max Linear Velocity Y** `max_linear_velocity_y` (meters/second) - Robot's maximum speed when moving sideways.
 
-- **Max Angular Velocity Z** (radians/second)- Robot's maximum rotational speed.
+- **Max Angular Velocity Z** `max_angular_velocity_z` (radians/second)- Robot's maximum rotational speed.
 
-- **Stance Duration** (seconds)- How long should each leg spend on the ground while walking. You can set this to default(0.25) if you're not sure. The higher the stance duration the further the displacement is from the reference point.
+- **Stance Duration** `stance_duration` (seconds)- How long should each leg spend on the ground while walking. You can set this to default(0.25) if you're not sure. The higher the stance duration the further the displacement is from the reference point.
 
-- **Leg Swing Height** (meters)- Trajectory height during swing phase.
+- **Leg Swing Height** `swing_height` (meters)- Trajectory height during swing phase.
 
-- **Leg Stance Height** (meters)- Trajectory depth during stance phase.
+- **Leg Stance Height** `stance_depth` (meters)- Trajectory depth during stance phase.
 
-- **Robot Walking Height** (meters) - Distance from hip to the ground while walking. Take note that setting this parameter too high can get your robot unstable.
+- **Robot Walking Height** `nominal_height` (meters) - Distance from hip to the ground while walking. Take note that setting this parameter too high can get your robot unstable.
 
-- **CoM X Translation** (meters) - You can use this parameter to move the reference point in the X axis. This is useful when you want to compensate for the weight if the center of mass is not in the middle of the robot (from front hip to rear hip). For instance, if you find that the robot is heavier at the back, you'll set a negative value to shift the reference point to the back.
+- **CoM X Translation** `com_x_translation` (meters) - You can use this parameter to move the reference point in the X axis. This is useful when you want to compensate for the weight if the center of mass is not in the middle of the robot (from front hip to rear hip). For instance, if you find that the robot is heavier at the back, you'll set a negative value to shift the reference point to the back.
 
-- **Odometry Scaler** - You can use this parameter as a multiplier to the calculated velocities for dead reckoning. This can be useful to compensate odometry errors on open-loop systems. Normally this value ranges from 1.0 to 1.20.
+- **Odometry Scaler** `odom_scaler` - You can use this parameter as a multiplier to the calculated velocities for dead reckoning. This can be useful to compensate odometry errors on open-loop systems. Normally this value ranges from 1.0 to 1.20.
+
+## Troubleshooting
+
+- **`ekf_node` dies with `libdiagnostic_updater.so: cannot open shared object file`**: your ROS packages are out of sync (a newer `robot_localization` with an older `diagnostic_updater`). Update them:
+  ```bash
+  sudo apt update && sudo apt upgrade
+  ```
+- **`gazebo_ros2_control: Parameter 'hold_joints' has already been declared`**: harmless. It is printed once per extra `ros2_control` block (one block per leg). The controllers still load and become active.
+- **The robot keeps walking after you stop sending commands**: the controller holds the last `/cmd_vel`. Send a zero twist, or use the stop key of your teleop node.
+- **A world takes very long to load**: Gazebo downloads missing models on first use. Wait, or run `gazebo <world_file> --verbose` once to cache them.
+- **Gazebo is slow or the robot is unstable on a low-end machine**: run with `gui:=false` and use RViz for visualization, or use `gazebo.launch.py` (no Velodyne). Close other heavy applications.
+- **Check that the controllers are running**:
+  ```bash
+  ros2 control list_controllers
+  # joint_states_controller        active
+  # joint_group_effort_controller  active
+  ```
+
+Found a bug or have a question? Please open an [issue](https://github.com/architjain19/unitree-go2-ros2/issues).
 
 ## Contributing
 
 Contributions are welcome! Please feel free to submit a Pull Request.
 
 1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'feat: Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+2. Create your feature branch from `humble` (`git checkout -b feat/amazing-feature`)
+3. Commit your changes using [conventional commits](https://www.conventionalcommits.org) (`git commit -m 'feat: add some amazing feature'`)
+4. Push to the branch (`git push origin feat/amazing-feature`)
+5. Open a Pull Request against the `humble` branch
 
 ## Acknowledgements
 
