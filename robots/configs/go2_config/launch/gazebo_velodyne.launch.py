@@ -29,7 +29,7 @@ def generate_launch_description():
     ).find("go2_description")
     joints_config = os.path.join(config_pkg_share, "config/joints/joints.yaml")
     ros_control_config = os.path.join(
-        config_pkg_share, "/config/ros_control/ros_control.yaml"
+        config_pkg_share, "config/ros_control/ros_control.yaml"
     )
     gait_config = os.path.join(config_pkg_share, "config/gait/gait.yaml")
     links_config = os.path.join(config_pkg_share, "config/links/links.yaml")
@@ -60,7 +60,10 @@ def generate_launch_description():
     )
 
     declare_gui = DeclareLaunchArgument(
-        "gui", default_value="true", description="Use gui"
+        "gui", default_value="true", description="Launch the Gazebo client (gzclient)"
+    )
+    declare_headless = DeclareLaunchArgument(
+        "headless", default_value="false", description="Run Gazebo without the client (same as gui:=false)"
     )
     declare_world_init_x = DeclareLaunchArgument("world_init_x", default_value="0.0")
     declare_world_init_y = DeclareLaunchArgument("world_init_y", default_value="0.0")
@@ -113,6 +116,7 @@ def generate_launch_description():
             "world_init_z": LaunchConfiguration("world_init_z"),
             "world_init_heading": LaunchConfiguration("world_init_heading"),
             "gui": LaunchConfiguration("gui"),
+            "headless": LaunchConfiguration("headless"),
             "close_loop_odom": "true",
         }.items(),
     )
@@ -126,6 +130,7 @@ def generate_launch_description():
             declare_ros_control_file,
             declare_gazebo_world,
             declare_gui,
+            declare_headless,
             declare_world_init_x,
             declare_world_init_y,
             declare_world_init_z,
