@@ -5,9 +5,13 @@
   <description>Go2 Description Package</description>
 
   <maintainer email="anujjain.dev@gmail.com">Anuj Jain</maintainer>
-  <author>Anuj Jain</author>
-
   <license>BSD</license>
+
+  <url type="website">https://github.com/architjain19/unitree-go2-ros2</url>
+  <url type="repository">https://github.com/architjain19/unitree-go2-ros2</url>
+  <url type="bugtracker">https://github.com/architjain19/unitree-go2-ros2/issues</url>
+
+  <author>Anuj Jain</author>
   
   <buildtool_depend>ament_cmake</buildtool_depend>
   <build_depend>launch_ros</build_depend>
@@ -19,6 +23,9 @@
   <exec_depend>xacro</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>gazebo_ros2_control</exec_depend>
+  <exec_depend>velodyne_description</exec_depend>
+  <exec_depend>velodyne_gazebo_plugins</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
