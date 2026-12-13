@@ -83,7 +83,13 @@ def generate_launch_description():
 
 
     start_gazebo_client_cmd = ExecuteProcess(
-        condition=IfCondition(PythonExpression([" not ", headless])),
+        # gzclient runs only when gui is true and headless is false (accepts true/True/1)
+        condition=IfCondition(
+            PythonExpression([
+                "'", gui, "'.lower() in ('true', '1') and '",
+                headless, "'.lower() not in ('true', '1')",
+            ])
+        ),
         cmd=["gzclient"],
         cwd=[launch_dir],
         output="screen",

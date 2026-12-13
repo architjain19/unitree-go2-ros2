@@ -4,13 +4,26 @@
   <version>0.1.0</version>
   <description>Go2 Config Package</description>
 
-  <maintainer email="anujjain.dev@gmail.com">Anuj Jain</maintainer>
-  <author>Anuj Jain</author>
-
+  <maintainer email="arrchit.jain@gmail.com">Archit Jain</maintainer>
   <license>BSD</license>
+
+  <url type="website">https://github.com/architjain19/unitree-go2-ros2</url>
+  <url type="repository">https://github.com/architjain19/unitree-go2-ros2</url>
+  <url type="bugtracker">https://github.com/architjain19/unitree-go2-ros2/issues</url>
+
+  <author email="arrchit.jain@gmail.com">Archit Jain</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <build_depend>launch_ros</build_depend>
+
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>go2_description</exec_depend>
+  <exec_depend>champ_bringup</exec_depend>
+  <exec_depend>champ_gazebo</exec_depend>
+  <exec_depend>champ_navigation</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>ros2_controllers</exec_depend>
+  <exec_depend>teleop_twist_keyboard</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
