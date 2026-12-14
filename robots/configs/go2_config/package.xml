@@ -21,6 +21,9 @@
   <exec_depend>champ_bringup</exec_depend>
   <exec_depend>champ_gazebo</exec_depend>
   <exec_depend>champ_navigation</exec_depend>
+  <exec_depend>nav2_bringup</exec_depend>
+  <exec_depend>nav2_regulated_pure_pursuit_controller</exec_depend>
+  <exec_depend>slam_toolbox</exec_depend>
   <exec_depend>gazebo_ros</exec_depend>
   <exec_depend>ros2_controllers</exec_depend>
   <exec_depend>teleop_twist_keyboard</exec_depend>
