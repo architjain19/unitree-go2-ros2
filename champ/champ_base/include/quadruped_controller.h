@@ -54,6 +54,7 @@ class QuadrupedController: public rclcpp::Node
 {
     rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_subscription_;
     rclcpp::Subscription<geometry_msgs::msg::Pose>::SharedPtr cmd_pose_subscription_;
+    rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_states_subscription_;
     
 
     rclcpp::Publisher<trajectory_msgs::msg::JointTrajectory>::SharedPtr joint_commands_publisher_;
@@ -80,7 +81,16 @@ class QuadrupedController: public rclcpp::Node
     bool publish_joint_control_;
     bool in_gazebo_;
 
+    // Stand-up: blend from the measured joint pose to the gait command when control starts.
+    double stand_up_duration_;
+    bool stand_up_done_;
+    bool stand_up_started_;
+    rclcpp::Time stand_up_start_time_;
+    std::vector<float> stand_up_start_positions_;
+
     void controlLoop_();
+    void applyStandUp_(float target_joints[12]);
+    void jointStatesCallback_(const sensor_msgs::msg::JointState::SharedPtr msg);
     
     void publishJoints_(float target_joints[12]);
     void publishFootContacts_(bool foot_contacts[4]);

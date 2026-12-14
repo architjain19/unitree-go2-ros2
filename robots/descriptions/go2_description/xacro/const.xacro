@@ -49,6 +49,11 @@
     <xacro:property name="calf_offset_z" value="-0.213"/>
  
 
+    <!-- standing pose (rad) for gait nominal_height 0.225: the robot spawns in the pose the gait
+         controller commands first, so the controller does not have to jerk the legs into it -->
+    <xacro:property name="stand_thigh_position" value="1.014"/>
+    <xacro:property name="stand_calf_position" value="-2.029"/>
+
     <!-- joint limits -->
     <xacro:property name="damping" value="0.01"/>
     <xacro:property name="friction" value="0.2"/>

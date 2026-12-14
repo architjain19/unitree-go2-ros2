@@ -186,7 +186,7 @@ Both `gazebo.launch.py` and `gazebo_velodyne.launch.py` accept:
 | `/odom` | `robot_localization` EKF (`footprint_to_odom_ekf`) | Main odometry: fuses `/odom/raw` velocities with IMU yaw and yaw rate. Publishes the `odom → base_footprint` TF. Use this for navigation and SLAM. |
 | `/odom/ground_truth` | Gazebo `p3d` plugin | Exact pose from the simulator, for evaluation only. |
 
-With the default `odom_scaler`, `/odom` matches ground truth within about 2% when walking forward at 0.2–0.3 m/s, and within about 7% when walking sideways.
+With the default `odom_scaler`, `/odom` matches ground truth within about 3% when walking forward at 0.2–0.3 m/s, and within about 4% when walking sideways.
 
 ### 2.10 SLAM (2D mapping with slam_toolbox)
 
@@ -236,7 +236,7 @@ The gait configuration for the Go2 is in [`robots/configs/go2_config/config/gait
 
 - **CoM X Translation** `com_x_translation` (meters) - You can use this parameter to move the reference point in the X axis. This is useful when you want to compensate for the weight if the center of mass is not in the middle of the robot (from front hip to rear hip). For instance, if you find that the robot is heavier at the back, you'll set a negative value to shift the reference point to the back.
 
-- **Odometry Scaler** `odom_scaler` - You can use this parameter as a multiplier to the calculated velocities for dead reckoning. This can be useful to compensate odometry errors on open-loop systems. The Go2 default (`1.35`) was calibrated by comparing `/odom` with `/odom/ground_truth` in Gazebo. If you change the gait or the contact parameters, recalibrate it the same way.
+- **Odometry Scaler** `odom_scaler` - You can use this parameter as a multiplier to the calculated velocities for dead reckoning. This can be useful to compensate odometry errors on open-loop systems. The Go2 default (`1.08`) was calibrated by comparing `/odom` with `/odom/ground_truth` in Gazebo. If you change the gait, the contact parameters or the joint controller gains, recalibrate it the same way.
 
 ## Troubleshooting
 
