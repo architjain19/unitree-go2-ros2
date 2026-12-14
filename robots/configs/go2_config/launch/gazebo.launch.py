@@ -6,6 +6,7 @@ from launch_ros.actions import Node
 
 from launch import LaunchDescription
 from launch.actions import (
+    AppendEnvironmentVariable,
     DeclareLaunchArgument,
     ExecuteProcess,
     IncludeLaunchDescription,
@@ -128,6 +129,16 @@ def generate_launch_description():
         }.items(),
     )
 
+    # The robot meshes use package:// URIs. Gazebo Classic resolves package://<pkg>/... through
+    # GAZEBO_MODEL_PATH, so add the share directory that contains each description package.
+    gazebo_model_paths = [
+        AppendEnvironmentVariable(
+            "GAZEBO_MODEL_PATH",
+            os.path.dirname(get_package_share_directory(package)),
+        )
+        for package in ["go2_description"]
+    ]
+
     return LaunchDescription(
         [
             declare_use_sim_time,
@@ -143,6 +154,7 @@ def generate_launch_description():
             declare_world_init_y,
             declare_world_init_z,
             declare_world_init_heading,
+            *gazebo_model_paths,
             bringup_ld,
             gazebo_ld
 

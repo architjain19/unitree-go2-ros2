@@ -266,6 +266,10 @@ The gait configuration for the Go2 is in [`robots/configs/go2_config/config/gait
   sudo apt update && sudo apt upgrade
   ```
 - **`gazebo_ros2_control: Parameter 'hold_joints' has already been declared`**: harmless. It is printed once per extra `ros2_control` block (one block per leg). The controllers still load and become active.
+- **The robot is invisible in Gazebo when you use your own launch file**: the meshes use `package://` URIs, which Gazebo looks up in `GAZEBO_MODEL_PATH`. The `go2_config` launch files and `gazebo_ros`'s `gazebo.launch.py` set it for you. Otherwise, add the directory that contains the description package:
+  ```bash
+  export GAZEBO_MODEL_PATH=$(ros2 pkg prefix go2_description)/share:$GAZEBO_MODEL_PATH
+  ```
 - **The robot keeps walking after you stop sending commands**: the controller holds the last `/cmd_vel`. Send a zero twist, or use the stop key of your teleop node.
 - **A world takes very long to load**: Gazebo downloads missing models on first use. Wait, or run `gazebo <world_file> --verbose` once to cache them.
 - **Gazebo is slow or the robot is unstable on a low-end machine**: run with `gui:=false` and use RViz for visualization, or use `gazebo.launch.py` (no Velodyne). Close other heavy applications.
