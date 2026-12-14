@@ -62,6 +62,11 @@ def generate_launch_description():
     declare_gui = DeclareLaunchArgument(
         "gui", default_value="true", description="Launch the Gazebo client (gzclient)"
     )
+    declare_lidar = DeclareLaunchArgument(
+        "lidar",
+        default_value="none",
+        description="LiDAR to mount: none, laser (2D, /scan) or velodyne (3D, /velodyne_points)",
+    )
     declare_headless = DeclareLaunchArgument(
         "headless", default_value="false", description="Run Gazebo without the client (same as gui:=false)"
     )
@@ -82,7 +87,9 @@ def generate_launch_description():
             )
         ),
         launch_arguments={
-            "description_path": default_model_path,
+            # description_path is only used as `xacro <description_path>`,
+            # so xacro arguments can be appended to it.
+            "description_path": [default_model_path, " lidar:=", LaunchConfiguration("lidar")],
             "joints_map_path": joints_config,
             "links_map_path": links_config,
             "gait_config_path": gait_config,
@@ -131,6 +138,7 @@ def generate_launch_description():
             declare_gazebo_world,
             declare_gui,
             declare_headless,
+            declare_lidar,
             declare_world_init_x,
             declare_world_init_y,
             declare_world_init_z,
