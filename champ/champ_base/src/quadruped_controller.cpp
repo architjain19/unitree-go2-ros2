@@ -28,6 +28,8 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <quadruped_controller.h>
 
+#include <algorithm>
+
 champ::PhaseGenerator::Time rosTimeToChampTime(const rclcpp::Time& time)
 {
   return time.nanoseconds() / 1000ul;
@@ -47,6 +49,7 @@ QuadrupedController::QuadrupedController():
     std::string urdf = "";
 
     double loop_rate = 200.0;
+    stand_up_duration_ = 1.0;
 
     this->get_parameter("gait.pantograph_leg",         gait_config_.pantograph_leg);
     this->get_parameter("gait.max_linear_velocity_x",  gait_config_.max_linear_velocity_x);
@@ -65,6 +68,7 @@ QuadrupedController::QuadrupedController():
     this->get_parameter("joint_controller_topic",      joint_control_topic);
     this->get_parameter("loop_rate",                   loop_rate);
     this->get_parameter("urdf",                        urdf);
+    this->get_parameter("stand_up_duration",           stand_up_duration_);
     
     cmd_vel_subscription_ = this->create_subscription<geometry_msgs::msg::Twist>(
         "cmd_vel/smooth", 10, std::bind(&QuadrupedController::cmdVelCallback_, this,  std::placeholders::_1));
@@ -91,6 +95,18 @@ QuadrupedController::QuadrupedController():
     base_.setGaitConfig(gait_config_);
     champ::URDF::loadFromString(base_, this->get_node_parameters_interface(), urdf);
     joint_names_ = champ::URDF::getJointNames(this->get_node_parameters_interface());
+
+    // The joints can be anywhere when control starts (e.g. folded after spawning limp in Gazebo).
+    // Jumping straight to the gait pose would slam stiff joints, so ramp from the measured pose.
+    // Skipped when this node publishes joint_states itself, since there is no measurement then.
+    stand_up_started_ = false;
+    stand_up_done_ = !(publish_joint_control_ && stand_up_duration_ > 0.0 &&
+                       !(publish_joint_states_ && !in_gazebo_));
+    if(!stand_up_done_)
+    {
+        joint_states_subscription_ = this->create_subscription<sensor_msgs::msg::JointState>(
+            "joint_states", 10, std::bind(&QuadrupedController::jointStatesCallback_, this, std::placeholders::_1));
+    }
     std::chrono::milliseconds period(static_cast<int>(1000/loop_rate));
 
     loop_timer_ = this->create_wall_timer(
@@ -110,7 +126,60 @@ void QuadrupedController::controlLoop_()
     kinematics_.inverse(target_joint_positions, target_foot_positions);
 
     publishFootContacts_(foot_contacts);
+
+    if(!stand_up_done_)
+    {
+        if(!stand_up_started_)
+        {
+            // Nothing is sent until the measured pose is known; the joint controller holds meanwhile.
+            RCLCPP_INFO_THROTTLE(this->get_logger(), clock_, 5000, "Waiting for joint_states to start standing up");
+            return;
+        }
+        applyStandUp_(target_joint_positions);
+    }
+
     publishJoints_(target_joint_positions);
+}
+
+void QuadrupedController::applyStandUp_(float target_joints[12])
+{
+    double s = (clock_.now() - stand_up_start_time_).seconds() / stand_up_duration_;
+    if(s >= 1.0)
+    {
+        stand_up_done_ = true;
+        joint_states_subscription_.reset();
+        return;
+    }
+    s = std::max(0.0, s);
+    // smoothstep: zero velocity at both ends of the ramp
+    const double w = s * s * (3.0 - 2.0 * s);
+    for(size_t i = 0; i < 12; i++)
+    {
+        target_joints[i] = stand_up_start_positions_[i] + w * (target_joints[i] - stand_up_start_positions_[i]);
+    }
+}
+
+void QuadrupedController::jointStatesCallback_(const sensor_msgs::msg::JointState::SharedPtr msg)
+{
+    if(stand_up_started_)
+    {
+        return;
+    }
+
+    std::vector<float> positions(joint_names_.size());
+    for(size_t i = 0; i < joint_names_.size(); i++)
+    {
+        auto it = std::find(msg->name.begin(), msg->name.end(), joint_names_[i]);
+        if(it == msg->name.end() || static_cast<size_t>(it - msg->name.begin()) >= msg->position.size())
+        {
+            return;
+        }
+        positions[i] = msg->position[it - msg->name.begin()];
+    }
+
+    stand_up_start_positions_ = positions;
+    stand_up_start_time_ = clock_.now();
+    stand_up_started_ = true;
 }
 
 void QuadrupedController::cmdVelCallback_(const geometry_msgs::msg::Twist::SharedPtr msg)

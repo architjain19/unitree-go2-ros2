@@ -5,9 +5,10 @@ from ament_index_python.packages import get_package_share_directory
 from launch_ros.actions import Node
 
 from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, ExecuteProcess,
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler,
                             IncludeLaunchDescription)
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import Command, LaunchConfiguration, PythonExpression
 
@@ -170,9 +171,16 @@ def generate_launch_description():
             start_gazebo_server_cmd,
             start_gazebo_client_cmd,
             start_gazebo_spawner_cmd,
-            load_joint_state_controller,
             # load_joint_trajectory_position_controller
             load_joint_trajectory_effort_controller,
+            # Publish joint_states only once the joint controller is holding the legs, so the
+            # quadruped controller starts its stand-up ramp from a pose that no longer changes.
+            RegisterEventHandler(
+                OnProcessExit(
+                    target_action=load_joint_trajectory_effort_controller,
+                    on_exit=[load_joint_state_controller],
+                )
+            ),
             contact_sensor
         ]
     )
