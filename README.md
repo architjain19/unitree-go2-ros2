@@ -173,6 +173,17 @@ Both `gazebo.launch.py` and `gazebo_velodyne.launch.py` accept:
 | `/velodyne_points` | 3D point cloud (Velodyne config) |
 | `/scan` | 2D laser scan (Hokuyo config) |
 
+### 2.9 Odometry
+
+| Topic | Source | Description |
+|---|---|---|
+| `/odom/raw` | `champ_base` `state_estimation_node` | Leg odometry: body velocity from the motion of the feet in contact with the ground, integrated into a pose. Its heading drifts, so use it as a velocity source. |
+| `/odom/local` | `robot_localization` EKF (`base_to_footprint_ekf`) | Height and roll/pitch of `base_link` above `base_footprint`, from the leg kinematics and IMU. |
+| `/odom` | `robot_localization` EKF (`footprint_to_odom_ekf`) | Main odometry: fuses `/odom/raw` velocities with IMU yaw and yaw rate. Publishes the `odom → base_footprint` TF. Use this for navigation and SLAM. |
+| `/odom/ground_truth` | Gazebo `p3d` plugin | Exact pose from the simulator, for evaluation only. |
+
+With the default `odom_scaler`, `/odom` matches ground truth within about 2% when walking forward at 0.2–0.3 m/s, and within about 7% when walking sideways.
+
 ## 3. Tuning gait parameters
 
 The gait configuration for the Go2 is in [`robots/configs/go2_config/config/gait/gait.yaml`](robots/configs/go2_config/config/gait/gait.yaml).
@@ -197,7 +208,7 @@ The gait configuration for the Go2 is in [`robots/configs/go2_config/config/gait
 
 - **CoM X Translation** `com_x_translation` (meters) - You can use this parameter to move the reference point in the X axis. This is useful when you want to compensate for the weight if the center of mass is not in the middle of the robot (from front hip to rear hip). For instance, if you find that the robot is heavier at the back, you'll set a negative value to shift the reference point to the back.
 
-- **Odometry Scaler** `odom_scaler` - You can use this parameter as a multiplier to the calculated velocities for dead reckoning. This can be useful to compensate odometry errors on open-loop systems. Normally this value ranges from 1.0 to 1.20.
+- **Odometry Scaler** `odom_scaler` - You can use this parameter as a multiplier to the calculated velocities for dead reckoning. This can be useful to compensate odometry errors on open-loop systems. The Go2 default (`1.35`) was calibrated by comparing `/odom` with `/odom/ground_truth` in Gazebo. If you change the gait or the contact parameters, recalibrate it the same way.
 
 ## Troubleshooting
 
