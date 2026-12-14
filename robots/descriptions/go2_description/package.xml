@@ -23,12 +23,15 @@
   <exec_depend>xacro</exec_depend>
   <exec_depend>rviz2</exec_depend>
   <exec_depend>gazebo_plugins</exec_depend>
+  <exec_depend>gazebo_ros</exec_depend>
   <exec_depend>gazebo_ros2_control</exec_depend>
   <exec_depend>velodyne_description</exec_depend>
   <exec_depend>velodyne_gazebo_plugins</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>
+    <!-- Lets Gazebo resolve package://go2_description/... mesh URIs (via GAZEBO_MODEL_PATH) -->
+    <gazebo_ros gazebo_model_path="${prefix}/.."/>
   </export>
 
 </package>
