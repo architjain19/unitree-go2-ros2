@@ -38,7 +38,7 @@
 - &check; Adding IMU and 2D LiDAR.
 - &check; Adding 3D LiDAR (Velodyne).
 - &check; Working Gazebo demo with SLAM.
-- &cross; Working Gazebo demo with nav2 integration.
+- &check; Working Gazebo demo with nav2 integration.
 
 ## 1. Installation
 
@@ -211,6 +211,27 @@ Notes:
 - slam_toolbox adds a new scan to the map only after the robot has **moved about 0.5 m** (`minimum_travel_distance` in `config/autonomy/slam.yaml`). Turning in place does not add scans, so walk around to build the map.
 - The SLAM parameters are in `robots/configs/go2_config/config/autonomy/slam.yaml`. `slam.launch.py` uses the simulation clock by default; pass `use_sim_time:=false` on a real robot.
 - The `map → odom` transform is published by slam_toolbox; `odom → base_footprint` comes from the odometry EKF (see [Odometry](#29-odometry)).
+
+### 2.11 Navigation (nav2)
+
+Autonomous navigation uses [Nav2](https://docs.nav2.org/) with a saved map, AMCL localization and the Regulated Pure Pursuit controller (walk forward, turn in place). A map of `indoor.world` is included. Run each command in a new terminal:
+
+```bash
+# 1. Simulation with the 2D LiDAR in the indoor test world
+ros2 launch go2_config gazebo.launch.py lidar:=laser rviz:=false \
+    world:=$(ros2 pkg prefix go2_config)/share/go2_config/worlds/indoor.world
+
+# 2. Nav2 with the indoor map, with RViz
+ros2 launch go2_config navigate.launch.py rviz:=true
+```
+
+Then send goals with the **Nav2 Goal** button in RViz. AMCL starts at the spawn pose, so no initial pose is needed in the indoor world.
+
+Notes:
+- Use your own map with `map:=/path/to/map.yaml` (for example one saved in [SLAM](#210-slam-2d-mapping-with-slam_toolbox)). If the robot does not start at the map origin, set the initial pose with **2D Pose Estimate** in RViz.
+- The Nav2 parameters are in `robots/configs/go2_config/config/autonomy/navigation.yaml`. Speed limits: 0.3 m/s forward, 0.5 rad/s turning. The footprint covers the body, head and rear knees.
+- `navigate.launch.py` uses the simulation clock by default; pass `use_sim_time:=false` on a real robot.
+- If Nav2 stops during startup (the log ends at `Configuring <server>` and no `Managed nodes are active` follows for the navigation servers), stop it and launch it again. On a busy CPU the default DDS middleware can drop a startup reply; starting Nav2 a few seconds after Gazebo makes this less likely.
 
 ## 3. Tuning gait parameters
 
