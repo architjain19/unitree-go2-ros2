@@ -85,8 +85,8 @@
     <gazebo reference="trunk">
         <mu1>0.2</mu1>
         <mu2>0.2</mu2>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
 
     <!-- <gazebo reference="stick_link">
@@ -109,8 +109,8 @@
         <mu1>0.2</mu1>
         <mu2>0.2</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
     <gazebo reference="lf_lower_leg_link">
         <mu1>0.2</mu1>
@@ -121,8 +121,8 @@
         <mu1>0.6</mu1>
         <mu2>0.6</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
 
     <!-- FR leg -->
@@ -134,8 +134,8 @@
         <mu1>0.2</mu1>
         <mu2>0.2</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
     <gazebo reference="rf_lower_leg_link">
         <mu1>0.2</mu1>
@@ -146,8 +146,8 @@
         <mu1>0.6</mu1>
         <mu2>0.6</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
 
     <!-- RL leg -->
@@ -159,8 +159,8 @@
         <mu1>0.2</mu1>
         <mu2>0.2</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
     <gazebo reference="lh_lower_leg_link">
         <mu1>0.2</mu1>
@@ -171,8 +171,8 @@
         <mu1>0.6</mu1>
         <mu2>0.6</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
 
     <!-- RR leg -->
@@ -184,8 +184,8 @@
         <mu1>0.2</mu1>
         <mu2>0.2</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
     <gazebo reference="rh_lower_leg_link">
         <mu1>0.2</mu1>
@@ -196,8 +196,8 @@
         <mu1>0.6</mu1>
         <mu2>0.6</mu2>
         <self_collide>1</self_collide>
-        <kp>10000.0</kp>
-        <kd>1.0</kd>
+        <kp>1000000.0</kp>
+        <kd>1000.0</kd>
     </gazebo>
 
 </robot>
