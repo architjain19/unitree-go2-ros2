@@ -10,7 +10,7 @@ from launch.actions import (DeclareLaunchArgument, ExecuteProcess, RegisterEvent
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import Command, LaunchConfiguration, PythonExpression
+from launch.substitutions import LaunchConfiguration, PythonExpression
 
 
 def generate_launch_description():
@@ -52,9 +52,6 @@ def generate_launch_description():
     )
 
     pkg_share = launch_ros.substitutions.FindPackageShare(package="champ_description").find("champ_description")
-    default_model_path = os.path.join(pkg_share, "urdf/champ.urdf.xacro")
-
-    declare_description_path = DeclareLaunchArgument(name="description_path", default_value=default_model_path, description="Absolute path to robot urdf file")
 
     config_pkg_share = launch_ros.substitutions.FindPackageShare(
         package="champ_config"
@@ -95,6 +92,9 @@ def generate_launch_description():
         cwd=[launch_dir],
         output="screen",
     )
+    # Spawns the robot that robot_state_publisher publishes on /robot_description. That node is
+    # started by champ_bringup with its description_path argument, so the robot model is chosen
+    # there (e.g. go2_config passes the Go2 xacro), not in this file.
     start_gazebo_spawner_cmd = Node(
         package="gazebo_ros",
         executable="spawn_entity.py",
@@ -132,7 +132,6 @@ def generate_launch_description():
         # prefix=['xterm -e gdb -ex run --args'],
     )
 
-    robot_description = {"robot_description": Command(["xacro ", LaunchConfiguration("description_path")])}
 
 
     load_joint_state_controller = ExecuteProcess(
@@ -167,7 +166,6 @@ def generate_launch_description():
             declare_world_init_y,
             declare_world_init_z,
             declare_world_init_heading,
-            declare_description_path,
             start_gazebo_server_cmd,
             start_gazebo_client_cmd,
             start_gazebo_spawner_cmd,
