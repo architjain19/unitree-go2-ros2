@@ -37,7 +37,7 @@
 - &check; Working Gazebo with teleoperated robot.
 - &check; Adding IMU and 2D LiDAR.
 - &check; Adding 3D LiDAR (Velodyne).
-- &cross; Working Gazebo demo with SLAM.
+- &check; Working Gazebo demo with SLAM.
 - &cross; Working Gazebo demo with nav2 integration.
 
 ## 1. Installation
@@ -136,18 +136,20 @@ ros2 launch go2_config gazebo_velodyne.launch.py rviz:=true
 
 ![Go2 Velodyne Gazebo RViz Launch](.docs/gazebo_velodyne_rviz_launch.png)
 
-### 2.6 Go2 Hokuyo 2D LiDAR Config Gazebo demo: Run the Gazebo environment
+### 2.6 Go2 2D LiDAR Config Gazebo demo: Run the Gazebo environment
 
-> NOTE: To use Laser instead of 3D Velodyne LiDAR, comment `<xacro:include filename="$(find go2_description)/xacro/velodyne.xacro"/>` and uncomment `<xacro:include filename="$(find go2_description)/xacro/laser.xacro"/>` in the `robot_VLP.xacro` file located in the `robots/descriptions/go2_description/xacro/` folder, then rebuild (not needed with `--symlink-install`). The scan is published on `/scan`.
+The 2D LiDAR is modelled on a Hokuyo UST-10LX (270° field of view, 1081 samples, 0.06–10 m, 40 Hz) and publishes `/scan`. Select it with the `lidar` launch argument:
 
 ```bash
-ros2 launch go2_config gazebo_velodyne.launch.py 
+ros2 launch go2_config gazebo.launch.py lidar:=laser
 ```
 
 To run Gazebo along with RViz:
 ```bash
-ros2 launch go2_config gazebo_velodyne.launch.py rviz:=true
+ros2 launch go2_config gazebo.launch.py lidar:=laser rviz:=true
 ```
+
+> `gazebo.launch.py lidar:=velodyne` mounts the Velodyne VLP-16 and is equivalent to `gazebo_velodyne.launch.py`.
 
 ### 2.7 Launch arguments
 
@@ -156,8 +158,9 @@ Both `gazebo.launch.py` and `gazebo_velodyne.launch.py` accept:
 | Argument | Default | Description |
 |---|---|---|
 | `rviz` | `false` | Start RViz |
+| `lidar` | `none` | LiDAR to mount: `none`, `laser` (2D, `/scan`) or `velodyne` (3D, `/velodyne_points`). `gazebo.launch.py` only |
 | `gui` | `true` | Start the Gazebo client window. Set `gui:=false` (or `headless:=true`) to run the simulation without it, which saves a lot of CPU/GPU. |
-| `world` | `go2_config/worlds/default.world` | Absolute path to a Gazebo world file |
+| `world` | `go2_config/worlds/default.world` | Absolute path to a Gazebo world file. Also available: `indoor.world` (lightweight room for SLAM/navigation), `outdoor.world`, `playground.world` |
 | `world_init_x`, `world_init_y`, `world_init_z`, `world_init_heading` | `0.0`, `0.0`, `0.275`, `0.0` | Spawn pose |
 | `robot_name` | `go2` | Gazebo entity name |
 | `use_sim_time` | `true` | Use the Gazebo clock |
@@ -171,7 +174,8 @@ Both `gazebo.launch.py` and `gazebo_velodyne.launch.py` accept:
 | `/imu/data` | IMU (100 Hz) |
 | `/odom/ground_truth` | Ground-truth pose from Gazebo |
 | `/velodyne_points` | 3D point cloud (Velodyne config) |
-| `/scan` | 2D laser scan (Hokuyo config) |
+| `/scan` | 2D laser scan (`lidar:=laser`) |
+| `/map` | Occupancy grid from SLAM |
 
 ### 2.9 Odometry
 
@@ -183,6 +187,30 @@ Both `gazebo.launch.py` and `gazebo_velodyne.launch.py` accept:
 | `/odom/ground_truth` | Gazebo `p3d` plugin | Exact pose from the simulator, for evaluation only. |
 
 With the default `odom_scaler`, `/odom` matches ground truth within about 2% when walking forward at 0.2–0.3 m/s, and within about 7% when walking sideways.
+
+### 2.10 SLAM (2D mapping with slam_toolbox)
+
+Mapping uses [slam_toolbox](https://github.com/SteveMacenski/slam_toolbox) in online async mode with the 2D LiDAR. Run each command in a new terminal:
+
+```bash
+# 1. Simulation with the 2D LiDAR in the indoor test world
+ros2 launch go2_config gazebo.launch.py lidar:=laser rviz:=false \
+    world:=$(ros2 pkg prefix go2_config)/share/go2_config/worlds/indoor.world
+
+# 2. SLAM, with RViz showing the map
+ros2 launch go2_config slam.launch.py rviz:=true
+
+# 3. Drive the robot around
+ros2 launch champ_teleop teleop.launch.py
+
+# 4. Save the map
+ros2 run nav2_map_server map_saver_cli -f ~/go2_map --ros-args -p save_map_timeout:=10.0
+```
+
+Notes:
+- slam_toolbox adds a new scan to the map only after the robot has **moved about 0.5 m** (`minimum_travel_distance` in `config/autonomy/slam.yaml`). Turning in place does not add scans, so walk around to build the map.
+- The SLAM parameters are in `robots/configs/go2_config/config/autonomy/slam.yaml`. `slam.launch.py` uses the simulation clock by default; pass `use_sim_time:=false` on a real robot.
+- The `map → odom` transform is published by slam_toolbox; `odom → base_footprint` comes from the odometry EKF (see [Odometry](#29-odometry)).
 
 ## 3. Tuning gait parameters
 

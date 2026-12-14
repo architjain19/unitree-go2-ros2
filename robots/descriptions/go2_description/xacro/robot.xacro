@@ -3,6 +3,8 @@
 <robot name="go2" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
     <xacro:arg name="DEBUG" default="false"/>
+    <!-- LiDAR to mount: none, laser (2D, publishes /scan) or velodyne (3D, publishes /velodyne_points) -->
+    <xacro:arg name="lidar" default="none"/>
 
     <xacro:include filename="$(find go2_description)/xacro/const.xacro"/>
     <xacro:include filename="$(find go2_description)/xacro/materials.xacro"/>
@@ -123,5 +125,11 @@
     <xacro:leg name="lf" mirror="1"  mirror_dae="True"   front_hind="1"  front_hind_dae="True"  />
     <xacro:leg name="rh" mirror="-1" mirror_dae="False"  front_hind="-1" front_hind_dae="False" />
     <xacro:leg name="lh" mirror="1"  mirror_dae="True"   front_hind="-1" front_hind_dae="False" />
+    <xacro:if value="${'$(arg lidar)' == 'laser'}">
+        <xacro:include filename="$(find go2_description)/xacro/laser.xacro"/>
+    </xacro:if>
+    <xacro:if value="${'$(arg lidar)' == 'velodyne'}">
+        <xacro:include filename="$(find go2_description)/xacro/velodyne.xacro"/>
+    </xacro:if>
 
 </robot>
